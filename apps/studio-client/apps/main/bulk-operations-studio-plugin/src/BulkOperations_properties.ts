@@ -35,6 +35,29 @@ interface BulkOperations_properties {
   bulk_tag_dialog_searchAndReplace_grid_title: string;
   bulk_edit_dialog_updateValidity_validFrom_label: string;
   bulk_edit_dialog_updateValidity_validTo_label: string;
+  bulk_edit_properties_title: string;
+  bulk_edit_properties_info: string;
+  bulk_edit_properties_add_label: string;
+  bulk_edit_properties_add_emptyText: string;
+  bulk_edit_properties_none_compatible: string;
+  bulk_edit_properties_remove_tooltip: string;
+  bulk_edit_properties_mode_set: string;
+  bulk_edit_properties_mode_clear: string;
+  bulk_edit_properties_mode_add: string;
+  bulk_edit_properties_mode_replace: string;
+  bulk_edit_properties_boolean_boxLabel: string;
+  bulk_edit_properties_skipped_title: string;
+  bulk_edit_properties_skipped_text: string;
+  bulk_edit_properties_title_label: string;
+  bulk_edit_properties_teaserTitle_label: string;
+  bulk_edit_properties_keywords_label: string;
+  bulk_edit_properties_htmlTitle_label: string;
+  bulk_edit_properties_htmlDescription_label: string;
+  bulk_edit_properties_alt_label: string;
+  bulk_edit_properties_copyright_label: string;
+  bulk_edit_properties_subjectTaxonomy_label: string;
+  bulk_edit_properties_locationTaxonomy_label: string;
+  bulk_edit_properties_notSearchable_label: string;
 }
 
 /**
@@ -74,6 +97,29 @@ const BulkOperations_properties: BulkOperations_properties = {
   bulk_edit_dialog_updateValidity_info: "Set new validity dates for the selected items.",
   bulk_edit_dialog_updateValidity_validFrom_label: "Valid From",
   bulk_edit_dialog_updateValidity_validTo_label: "Valid To",
+  bulk_edit_properties_title: "Bulk Edit Properties",
+  bulk_edit_properties_info: "Add the properties you want to change. All of them are applied to the selected items at once.",
+  bulk_edit_properties_add_label: "Add property",
+  bulk_edit_properties_add_emptyText: "Select a property to add",
+  bulk_edit_properties_none_compatible: "No editable properties are shared by all selected items",
+  bulk_edit_properties_remove_tooltip: "Remove property",
+  bulk_edit_properties_mode_set: "Set",
+  bulk_edit_properties_mode_clear: "Clear",
+  bulk_edit_properties_mode_add: "Add",
+  bulk_edit_properties_mode_replace: "Replace",
+  bulk_edit_properties_boolean_boxLabel: "Yes",
+  bulk_edit_properties_skipped_title: "Some items were skipped",
+  bulk_edit_properties_skipped_text: "{0} item(s) were not updated because they are checked out by another user.",
+  bulk_edit_properties_title_label: "Title",
+  bulk_edit_properties_teaserTitle_label: "Teaser Title",
+  bulk_edit_properties_keywords_label: "Free Keywords (comma separated)",
+  bulk_edit_properties_htmlTitle_label: "HTML Title",
+  bulk_edit_properties_htmlDescription_label: "HTML Description",
+  bulk_edit_properties_alt_label: "Alternative Text",
+  bulk_edit_properties_copyright_label: "Copyright",
+  bulk_edit_properties_subjectTaxonomy_label: "Subject Tags",
+  bulk_edit_properties_locationTaxonomy_label: "Location Tags",
+  bulk_edit_properties_notSearchable_label: "Not Searchable",
 };
 
 export default BulkOperations_properties;

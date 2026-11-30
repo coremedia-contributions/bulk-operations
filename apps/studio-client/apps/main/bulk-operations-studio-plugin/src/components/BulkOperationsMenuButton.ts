@@ -13,6 +13,7 @@ import IconButtonVisibilityAction from "../actions/IconButtonVisibilityAction";
 import OpenBulkActionWindowAction from "../actions/OpenBulkActionWindowAction";
 import icon from "../icons/bulktag.svg";
 import AddProductOrCategoryReferenceWindow from "./AddProductOrCategoryReferenceWindow";
+import BulkEditPropertiesWindow from "./BulkEditPropertiesWindow";
 import BulkTagAssetsWindow from "./BulkTagAssetsWindow";
 import BulkTagLocationWindow from "./BulkTagLocationWindow";
 import BulkTagSubjectWindow from "./BulkTagSubjectWindow";
@@ -41,6 +42,16 @@ class BulkOperationsMenuButton extends IconButton {
           baseAction: new IconButtonVisibilityAction({ contentValueExpression: config.contentValueExpression }),
           menu: Config(Menu, {
             items: [
+              Config(Item, {
+                iconCls: CoreIcons_properties.pencil,
+                text: BulkOperations_properties.bulk_edit_properties_title,
+                baseAction: new OpenBulkActionWindowAction({
+                  contentValueExpression: config.contentValueExpression,
+                  multiSelect: true,
+                  contentType: "CMLinkable",
+                  windowConfig: Config(BulkEditPropertiesWindow),
+                }),
+              }),
               Config(Item, {
                 iconCls: CoreIcons_properties.time,
                 text: BulkOperations_properties.bulk_edit_dialog_updateValidity_title,
