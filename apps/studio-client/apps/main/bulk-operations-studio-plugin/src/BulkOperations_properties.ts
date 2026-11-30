@@ -58,6 +58,13 @@ interface BulkOperations_properties {
   bulk_edit_properties_subjectTaxonomy_label: string;
   bulk_edit_properties_locationTaxonomy_label: string;
   bulk_edit_properties_notSearchable_label: string;
+  bulk_edit_properties_deliveryChannelVisibility_label: string;
+  bulk_edit_properties_deliveryChannelVisibility_all: string;
+  bulk_edit_properties_deliveryChannelVisibility_web_only: string;
+  bulk_edit_properties_deliveryChannelVisibility_app_only: string;
+  bulk_edit_properties_rightsChannels_label: string;
+  bulk_edit_properties_rightsRegions_label: string;
+  bulk_edit_properties_no_options: string;
 }
 
 /**
@@ -120,6 +127,13 @@ const BulkOperations_properties: BulkOperations_properties = {
   bulk_edit_properties_subjectTaxonomy_label: "Subject Tags",
   bulk_edit_properties_locationTaxonomy_label: "Location Tags",
   bulk_edit_properties_notSearchable_label: "Not Searchable",
+  bulk_edit_properties_deliveryChannelVisibility_label: "Delivery Channels",
+  bulk_edit_properties_deliveryChannelVisibility_all: "All",
+  bulk_edit_properties_deliveryChannelVisibility_web_only: "Web only",
+  bulk_edit_properties_deliveryChannelVisibility_app_only: "App only",
+  bulk_edit_properties_rightsChannels_label: "Rights: Channels",
+  bulk_edit_properties_rightsRegions_label: "Rights: Regions",
+  bulk_edit_properties_no_options: "No values configured",
 };
 
 export default BulkOperations_properties;

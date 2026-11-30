@@ -1,6 +1,7 @@
 package com.coremedia.blueprint.bulkoperations.studio.bulk;
 
 import com.coremedia.cap.common.CapPropertyDescriptor;
+import com.coremedia.cap.common.CapPropertyDescriptorType;
 import com.coremedia.cap.common.CapStructHelper;
 import com.coremedia.cap.common.IdHelper;
 import com.coremedia.cap.common.descriptors.StringPropertyDescriptor;
@@ -36,7 +37,9 @@ public class BulkOperationsResource {
    */
   private static final Set<String> BULK_EDIT_PROPERTIES = Set.of(
           "title", "teaserTitle", "keywords", "htmlTitle", "htmlDescription", "alt", "copyright",
-          "validFrom", "validTo", "subjectTaxonomy", "locationTaxonomy", "notSearchable");
+          "validFrom", "validTo", "subjectTaxonomy", "locationTaxonomy", "notSearchable",
+          // entries of the localSettings struct: "<struct property>.<key>"
+          "localSettings.deliveryChannelVisibility", "localSettings.channels", "localSettings.regions");
 
   private static final String MODE_CLEAR = "clear";
   private static final String MODE_ADD = "add";
@@ -353,6 +356,9 @@ public class BulkOperationsResource {
     if (property == null || !BULK_EDIT_PROPERTIES.contains(property)) {
       throw new IllegalArgumentException("Property not allowed for bulk editing: " + property);
     }
+    if (property.contains(".")) {
+      return applyStructUpdate(item, property, mode, value);
+    }
     CapPropertyDescriptor descriptor = item.getType().getDescriptor(property);
     if (descriptor == null) {
       return false; // property not available for this content type
@@ -402,6 +408,67 @@ public class BulkOperationsResource {
       default:
         return false;
     }
+  }
+
+  /**
+   * Updates a single entry of a struct property, e.g. "localSettings.channels".
+   * String values are stored as string, collections as string list. Other entries of the struct are kept.
+   *
+   * @return <code>true</code> if the content has been modified
+   */
+  private static boolean applyStructUpdate(@NonNull Content item, @NonNull String property, @NonNull String mode, Object value) {
+    String structProperty = property.substring(0, property.indexOf('.'));
+    String key = property.substring(property.indexOf('.') + 1);
+
+    CapPropertyDescriptor descriptor = item.getType().getDescriptor(structProperty);
+    if (descriptor == null || descriptor.getType() != CapPropertyDescriptorType.STRUCT) {
+      return false;
+    }
+
+    Struct struct = item.getStruct(structProperty);
+    boolean exists = struct != null && struct.getType().getDescriptor(key) != null;
+    Object oldValue = exists ? struct.get(key) : null;
+
+    Object newValue;
+    if (MODE_CLEAR.equals(mode)) {
+      newValue = null;
+    } else if (value instanceof Collection) {
+      List<String> values = new ArrayList<>();
+      if (MODE_ADD.equals(mode) && oldValue instanceof Collection) {
+        for (Object old : (Collection<?>) oldValue) {
+          values.add(String.valueOf(old));
+        }
+      }
+      for (Object v : (Collection<?>) value) {
+        String s = String.valueOf(v);
+        if (!values.contains(s)) {
+          values.add(s);
+        }
+      }
+      newValue = values.isEmpty() ? null : values;
+    } else {
+      newValue = value == null || value.toString().isBlank() ? null : value.toString();
+    }
+
+    if (Objects.equals(oldValue, newValue)) {
+      return false;
+    }
+
+    StructBuilder builder = struct != null
+            ? struct.builder()
+            : item.getRepository().getConnection().getStructService().emptyStruct().builder();
+    if (exists) {
+      builder.remove(key);
+    }
+    if (newValue instanceof List) {
+      @SuppressWarnings("unchecked")
+      List<String> list = (List<String>) newValue;
+      builder.declareStrings(key, Integer.MAX_VALUE, list);
+    } else if (newValue != null) {
+      builder.declareString(key, Integer.MAX_VALUE, (String) newValue);
+    }
+    item.set(structProperty, builder.build());
+    return true;
   }
 
   private static Calendar toCalendar(Object value, DatePropertyConverter datePropertyConverter) throws Exception {

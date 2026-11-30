@@ -8,6 +8,9 @@ import beanFactory from "@coremedia/studio-client.client-core/data/beanFactory";
 import SvgIconUtil from "@coremedia/studio-client.base-models/util/SvgIconUtil";
 import StatefulDateTimeField from "@coremedia/studio-client.ext.base-components/fields/StatefulDateTimeField";
 import IconButton from "@coremedia/studio-client.ext.ui-components/components/IconButton";
+import BoundRadioGroup from "@coremedia/studio-client.ext.ui-components/components/BoundRadioGroup";
+import StudioConfigurationUtil from "@coremedia/studio-client.ext.cap-base-components/util/config/StudioConfigurationUtil";
+import editorContext from "@coremedia/studio-client.main.editor-components/sdk/editorContext";
 import BindPropertyPlugin from "@coremedia/studio-client.ext.ui-components/plugins/BindPropertyPlugin";
 import ButtonSkin from "@coremedia/studio-client.ext.ui-components/skins/ButtonSkin";
 import Editor_properties from "@coremedia/studio-client.main.editor-components/Editor_properties";
@@ -16,6 +19,8 @@ import Button from "@jangaroo/ext-ts/button/Button";
 import Container from "@jangaroo/ext-ts/container/Container";
 import Store from "@jangaroo/ext-ts/data/Store";
 import Checkbox from "@jangaroo/ext-ts/form/field/Checkbox";
+import Radio from "@jangaroo/ext-ts/form/field/Radio";
+import CheckboxGroup from "@jangaroo/ext-ts/form/CheckboxGroup";
 import ComboBox from "@jangaroo/ext-ts/form/field/ComboBox";
 import DisplayField from "@jangaroo/ext-ts/form/field/Display";
 import TextArea from "@jangaroo/ext-ts/form/field/TextArea";
@@ -163,7 +168,7 @@ class BulkEditPropertiesWindow extends BulkOperationsWindow {
       return {
         property: row.def.name,
         mode: mode,
-        value: mode === "clear" ? null : properties.get(row.def.name),
+        value: mode === "clear" ? null : properties.get(BulkEditPropertyDefinitions.getValueKey(row.def)),
       };
     });
     const action = new BulkEditPropertiesAction(
@@ -214,14 +219,14 @@ class BulkEditPropertiesWindow extends BulkOperationsWindow {
 
   #addRow(def: BulkEditPropertyDefinition): void {
     const properties: Bean = this.getModel().get(BulkEditPropertiesWindow.PROPERTIES);
-    properties.set(def.name, BulkEditPropertyDefinitions.getInitialValue(def));
+    properties.set(BulkEditPropertyDefinitions.getValueKey(def), BulkEditPropertyDefinitions.getInitialValue(def));
 
     const rowsContainer = as(this.down("#propertyRows"), Container);
     const modes = BulkEditPropertyDefinitions.getModes(def);
     const row = as(
       rowsContainer.add(
         Config(Container, {
-          itemId: "row-" + def.name,
+          itemId: "row-" + BulkEditPropertyDefinitions.getValueKey(def),
           anchor: "100%",
           layout: Config(HBoxLayout, { align: "end" }),
           items: [
@@ -264,6 +269,10 @@ class BulkEditPropertiesWindow extends BulkOperationsWindow {
       editor.setDisabled(value === "clear");
     });
 
+    if (def.editor === "checkboxList") {
+      this.#populateCheckboxes(as(editor, CheckboxGroup), def);
+    }
+
     this.#rows.push({ def, row, editor, modeCombo });
     this.getModel().set(BulkEditPropertiesWindow.ROW_COUNT, this.#rows.length);
     this.updateLayout();
@@ -275,18 +284,79 @@ class BulkEditPropertiesWindow extends BulkOperationsWindow {
       return;
     }
     const rowsContainer = as(this.down("#propertyRows"), Container);
-    rowsContainer.remove(this.#rows[index].row, true);
+    const removed = this.#rows[index];
+    rowsContainer.remove(removed.row, true);
     this.#rows.splice(index, 1);
     const properties: Bean = this.getModel().get(BulkEditPropertiesWindow.PROPERTIES);
-    properties.set(name, undefined);
+    properties.set(BulkEditPropertyDefinitions.getValueKey(removed.def), undefined);
     this.getModel().set(BulkEditPropertiesWindow.ROW_COUNT, this.#rows.length);
     this.#refreshAvailableProperties();
     this.updateLayout();
   }
 
+  /**
+   * Loads the available values (configured in the asset management settings, like the "Rights" fields)
+   * and creates one checkbox per value. Checked values are stored as string list in the properties bean.
+   */
+  #populateCheckboxes(group: CheckboxGroup, def: BulkEditPropertyDefinition): void {
+    const valueKey = BulkEditPropertyDefinitions.getValueKey(def);
+    const assetManagementConfig = editorContext._.getConfiguration()["assetManagement"];
+    const settingsDocument = assetManagementConfig ? assetManagementConfig["settingsDocument"] : null;
+    if (!settingsDocument || !def.optionsSettingsKey) {
+      group.add(Config(DisplayField, { value: BulkOperations_properties.bulk_edit_properties_no_options }));
+      return;
+    }
+    ValueExpressionFactory.createFromFunction(
+      StudioConfigurationUtil.getConfiguration,
+      settingsDocument,
+      def.optionsSettingsKey,
+    ).loadValue((values: Array<any>): void => {
+      if (group.destroyed) {
+        return;
+      }
+      if (!values || values.length === 0) {
+        group.add(Config(DisplayField, { value: BulkOperations_properties.bulk_edit_properties_no_options }));
+        return;
+      }
+      values.forEach((value: any): void => {
+        const checkbox = as(group.add(Config(Checkbox, { boxLabel: String(value), inputValue: String(value) })), Checkbox);
+        checkbox.on("change", (): void => {
+          const checked = group.items
+            .getRange()
+            .filter((item: any): boolean => item instanceof Checkbox && item.getValue())
+            .map((item: any): string => String(item.inputValue));
+          const properties: Bean = this.getModel().get(BulkEditPropertiesWindow.PROPERTIES);
+          properties.set(valueKey, checked);
+        });
+      });
+      this.updateLayout();
+    });
+  }
+
   #createEditorConfig(def: BulkEditPropertyDefinition): any {
-    const valueExpression = this.#propertiesExpression().extendBy(def.name);
+    const valueExpression = this.#propertiesExpression().extendBy(BulkEditPropertyDefinitions.getValueKey(def));
     switch (def.editor) {
+      case "choice":
+        return Config(BoundRadioGroup, {
+          fieldLabel: def.label,
+          labelAlign: "top",
+          bindTo: valueExpression,
+          defaultType: Radio["xtype"],
+          defaults: Config<Radio>({ width: 110 }),
+          layout: Config(HBoxLayout, { align: "stretch", pack: "start" }),
+          items: (def.options || []).map((option) =>
+            Config(Radio, { inputValue: option.value, boxLabel: option.label }),
+          ),
+        });
+      case "checkboxList":
+        // the checkboxes are added when the configured values are loaded, see #populateCheckboxes()
+        return Config(CheckboxGroup, {
+          fieldLabel: def.label,
+          labelAlign: "top",
+          columns: 2,
+          vertical: true,
+          items: [],
+        });
       case "text":
         return Config(TextArea, {
           fieldLabel: def.label,

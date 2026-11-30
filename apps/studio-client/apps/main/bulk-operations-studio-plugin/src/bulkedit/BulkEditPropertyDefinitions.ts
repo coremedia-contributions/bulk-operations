@@ -5,19 +5,29 @@ import BulkOperations_properties from "../BulkOperations_properties";
 /**
  * The kind of editor used for a bulk-editable property.
  */
-export type BulkEditEditorType = "string" | "text" | "date" | "boolean" | "taxonomy";
+export type BulkEditEditorType = "string" | "text" | "date" | "boolean" | "taxonomy" | "choice" | "checkboxList";
 
 /**
  * The update mode for a property: set a value, clear it, or (for link lists) add to / replace the existing links.
  */
 export type BulkEditMode = "set" | "clear" | "add" | "replace";
 
+export interface BulkEditOption {
+  value: string;
+  label: string;
+}
+
 export interface BulkEditPropertyDefinition {
+  /** Unique name, sent to the server. For struct entries "<structProperty>.<key>", e.g. "localSettings.channels". */
   name: string;
   editor: BulkEditEditorType;
   label: string;
   /** Only for taxonomy editors: the taxonomy id, e.g. "Subject" or "Location". */
   taxonomyId?: string;
+  /** Only for choice editors: the selectable values. */
+  options?: Array<BulkEditOption>;
+  /** Only for checkboxList editors: key of the asset management settings that holds the available values. */
+  optionsSettingsKey?: string;
 }
 
 /**
@@ -50,6 +60,29 @@ class BulkEditPropertyDefinitions {
         taxonomyId: "Location",
       },
       { name: "notSearchable", editor: "boolean", label: p.bulk_edit_properties_notSearchable_label },
+      // dynamic properties stored in the localSettings struct
+      {
+        name: "localSettings.deliveryChannelVisibility",
+        editor: "choice",
+        label: p.bulk_edit_properties_deliveryChannelVisibility_label,
+        options: [
+          { value: "all", label: p.bulk_edit_properties_deliveryChannelVisibility_all },
+          { value: "web_only", label: p.bulk_edit_properties_deliveryChannelVisibility_web_only },
+          { value: "app_only", label: p.bulk_edit_properties_deliveryChannelVisibility_app_only },
+        ],
+      },
+      {
+        name: "localSettings.channels",
+        editor: "checkboxList",
+        label: p.bulk_edit_properties_rightsChannels_label,
+        optionsSettingsKey: "channels",
+      },
+      {
+        name: "localSettings.regions",
+        editor: "checkboxList",
+        label: p.bulk_edit_properties_rightsRegions_label,
+        optionsSettingsKey: "regions",
+      },
     ];
   }
 
@@ -68,13 +101,27 @@ class BulkEditPropertyDefinitions {
       return [];
     }
     return BulkEditPropertyDefinitions.getAll().filter((def: BulkEditPropertyDefinition): boolean =>
-      types.every((type: ContentType): boolean => !!type.getDescriptor(def.name)),
+      types.every((type: ContentType): boolean => !!type.getDescriptor(BulkEditPropertyDefinitions.getContentProperty(def))),
     );
+  }
+
+  /**
+   * The content property that holds the value, e.g. "localSettings" for "localSettings.channels".
+   */
+  static getContentProperty(def: BulkEditPropertyDefinition): string {
+    return def.name.split(".")[0];
+  }
+
+  /**
+   * Key for storing the value in a bean - must not contain dots, as they are interpreted as paths.
+   */
+  static getValueKey(def: BulkEditPropertyDefinition): string {
+    return def.name.replace(/\./g, "_");
   }
 
   static getModes(def: BulkEditPropertyDefinition): Array<Array<string>> {
     const p = BulkOperations_properties;
-    if (def.editor === "taxonomy") {
+    if (def.editor === "taxonomy" || def.editor === "checkboxList") {
       return [
         ["add", p.bulk_edit_properties_mode_add],
         ["replace", p.bulk_edit_properties_mode_replace],
@@ -90,7 +137,10 @@ class BulkEditPropertyDefinitions {
   static getInitialValue(def: BulkEditPropertyDefinition): any {
     switch (def.editor) {
       case "taxonomy":
+      case "checkboxList":
         return [];
+      case "choice":
+        return def.options && def.options.length > 0 ? def.options[0].value : "";
       case "boolean":
         return false;
       case "date":

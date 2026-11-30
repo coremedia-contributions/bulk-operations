@@ -50,4 +50,11 @@ ResourceBundleUtil.override(BulkOperations_properties, {
   bulk_edit_properties_subjectTaxonomy_label: "Themen-Tags",
   bulk_edit_properties_locationTaxonomy_label: "Orts-Tags",
   bulk_edit_properties_notSearchable_label: "Nicht durchsuchbar",
+  bulk_edit_properties_deliveryChannelVisibility_label: "Ausgabekanäle",
+  bulk_edit_properties_deliveryChannelVisibility_all: "Alle",
+  bulk_edit_properties_deliveryChannelVisibility_web_only: "nur Web",
+  bulk_edit_properties_deliveryChannelVisibility_app_only: "nur App",
+  bulk_edit_properties_rightsChannels_label: "Rechte: Kanäle",
+  bulk_edit_properties_rightsRegions_label: "Rechte: Regionen",
+  bulk_edit_properties_no_options: "Keine Werte konfiguriert",
 });
