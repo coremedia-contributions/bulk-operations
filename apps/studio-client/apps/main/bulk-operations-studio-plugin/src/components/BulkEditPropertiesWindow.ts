@@ -12,6 +12,8 @@ import BoundRadioGroup from "@coremedia/studio-client.ext.ui-components/componen
 import StudioConfigurationUtil from "@coremedia/studio-client.ext.cap-base-components/util/config/StudioConfigurationUtil";
 import editorContext from "@coremedia/studio-client.main.editor-components/sdk/editorContext";
 import BindPropertyPlugin from "@coremedia/studio-client.ext.ui-components/plugins/BindPropertyPlugin";
+import VerticalSpacingPlugin from "@coremedia/studio-client.ext.ui-components/plugins/VerticalSpacingPlugin";
+import SpacingBEMEntities from "@coremedia/studio-client.ext.ui-components/bem/SpacingBEMEntities";
 import ButtonSkin from "@coremedia/studio-client.ext.ui-components/skins/ButtonSkin";
 import Editor_properties from "@coremedia/studio-client.main.editor-components/Editor_properties";
 import Component from "@jangaroo/ext-ts/Component";
@@ -71,7 +73,14 @@ class BulkEditPropertiesWindow extends BulkOperationsWindow {
         return ConfigUtils.apply(
           Config(BulkEditPropertiesWindow, {
             title: BulkOperations_properties.bulk_edit_properties_title,
-            width: 720,
+            width: 880,
+            // resizable in all directions (base window: height only); the content scrolls if the window gets smaller
+            resizable: true,
+            resizeHandles: "all",
+            minWidth: 645,
+            minHeight: 300,
+            scrollable: "y",
+            constrain: true,
             items: [
               Config(DisplayField, {
                 itemId: "infoBox",
@@ -93,6 +102,8 @@ class BulkEditPropertiesWindow extends BulkOperationsWindow {
                 itemId: "propertyRows",
                 anchor: "100%",
                 layout: Config(AnchorLayout),
+                // same spacing between the property editors as in a PropertyFieldGroup of a document form
+                plugins: [Config(VerticalSpacingPlugin, { modifier: SpacingBEMEntities.VERTICAL_SPACING_MODIFIER_400 })],
               }),
               Config(ItemsList, {
                 bindTo: ValueExpressionFactory.create(BulkOperationsWindow.ITEMS, this.getModel()),
@@ -228,34 +239,49 @@ class BulkEditPropertiesWindow extends BulkOperationsWindow {
         Config(Container, {
           itemId: "row-" + BulkEditPropertyDefinitions.getValueKey(def),
           anchor: "100%",
-          layout: Config(HBoxLayout, { align: "end" }),
+          // align to the top; the mode and remove button are moved down by the height of the editor's label (see
+          // #alignActions), so they line up with the first input line, also for multi-line editors (date, radios)
+          layout: Config(HBoxLayout, { align: "begin" }),
+          listeners: { afterlayout: (rowContainer: Container): void => this.#alignActions(rowContainer) },
           items: [
-            ConfigUtils.apply(this.#createEditorConfig(def), { itemId: "editor", flex: 1 }),
-            Config(ComboBox, {
-              itemId: "mode",
-              width: 120,
-              margin: "0 0 0 8",
-              store: new Store(
-                Config(Store, {
-                  fields: ["value", "label"],
-                  data: modes.map((m: Array<string>): any => ({ value: m[0], label: m[1] })),
-                }),
-              ),
-              valueField: "value",
-              displayField: "label",
-              queryMode: "local",
-              editable: false,
-              forceSelection: true,
-              value: modes[0][0],
+            // labels like in document forms (PropertyFieldGroup): on top, without separator
+            ConfigUtils.apply(this.#createEditorConfig(def), {
+              itemId: "editor",
+              flex: 1,
+              labelAlign: "top",
+              labelSeparator: "",
             }),
-            Config(IconButton, {
-              itemId: "remove",
-              margin: "0 0 4 4",
-              scale: "small",
-              iconCls: SvgIconUtil.getIconStyleClassForSvgIcon(deleteIcon),
-              tooltip: BulkOperations_properties.bulk_edit_properties_remove_tooltip,
-              ariaLabel: BulkOperations_properties.bulk_edit_properties_remove_tooltip,
-              handler: (): void => this.#removeRow(def.name),
+            Config(Container, {
+              itemId: "actions",
+              margin: "0 0 0 8",
+              layout: Config(HBoxLayout, { align: "middle" }),
+              items: [
+                Config(ComboBox, {
+                  itemId: "mode",
+                  width: 120,
+                  store: new Store(
+                    Config(Store, {
+                      fields: ["value", "label"],
+                      data: modes.map((m: Array<string>): any => ({ value: m[0], label: m[1] })),
+                    }),
+                  ),
+                  valueField: "value",
+                  displayField: "label",
+                  queryMode: "local",
+                  editable: false,
+                  forceSelection: true,
+                  value: modes[0][0],
+                }),
+                Config(IconButton, {
+                  itemId: "remove",
+                  margin: "0 0 0 4",
+                  scale: "small",
+                  iconCls: SvgIconUtil.getIconStyleClassForSvgIcon(deleteIcon),
+                  tooltip: BulkOperations_properties.bulk_edit_properties_remove_tooltip,
+                  ariaLabel: BulkOperations_properties.bulk_edit_properties_remove_tooltip,
+                  handler: (): void => this.#removeRow(def.name),
+                }),
+              ],
             }),
           ],
         }),
@@ -276,6 +302,27 @@ class BulkEditPropertiesWindow extends BulkOperationsWindow {
     this.#rows.push({ def, row, editor, modeCombo });
     this.getModel().set(BulkEditPropertiesWindow.ROW_COUNT, this.#rows.length);
     this.updateLayout();
+  }
+
+  /**
+   * Moves the mode combo and the remove button down to the first input line of the editor: the offset is the
+   * distance between the top of the row and the top of the editor's field body (below its label).
+   */
+  #alignActions(rowContainer: Container): void {
+    const editor = rowContainer.down("#editor");
+    const actions = rowContainer.down("#actions");
+    const rowEl = rowContainer.getEl() && rowContainer.getEl().dom;
+    const body = editor && editor.getEl() && editor.getEl().dom.querySelector(".x-form-item-body");
+    if (!actions || !rowEl || !body) {
+      return;
+    }
+    const offset = Math.max(0, Math.round(body.getBoundingClientRect().top - rowEl.getBoundingClientRect().top));
+    const margin = offset + " 0 0 8";
+    // only on change: setMargin triggers another layout
+    if ((actions as any).bulkEditActionsMargin !== margin) {
+      (actions as any).bulkEditActionsMargin = margin;
+      actions.setMargin(margin);
+    }
   }
 
   #removeRow(name: string): void {
