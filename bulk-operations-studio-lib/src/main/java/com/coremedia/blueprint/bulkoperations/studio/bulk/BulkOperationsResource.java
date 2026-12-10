@@ -37,9 +37,14 @@ public class BulkOperationsResource {
    */
   private static final Set<String> BULK_EDIT_PROPERTIES = Set.of(
           "title", "teaserTitle", "keywords", "htmlTitle", "htmlDescription", "alt", "copyright",
-          "validFrom", "validTo", "subjectTaxonomy", "locationTaxonomy", "notSearchable",
+          "validFrom", "validTo", "reviewDate", "subjectTaxonomy", "locationTaxonomy", "notSearchable", "responsible",
           // entries of the localSettings struct: "<struct property>.<key>"
           "localSettings.deliveryChannelVisibility", "localSettings.channels", "localSettings.regions");
+
+  /**
+   * Link list properties that hold at most one link when edited in bulk (e.g. the responsible person).
+   */
+  private static final Set<String> SINGLE_LINK_PROPERTIES = Set.of("responsible");
 
   private static final String MODE_CLEAR = "clear";
   private static final String MODE_ADD = "add";
@@ -398,6 +403,9 @@ public class BulkOperationsResource {
           if (!newLinks.contains(link)) {
             newLinks.add(link);
           }
+        }
+        if (SINGLE_LINK_PROPERTIES.contains(property) && newLinks.size() > 1) {
+          newLinks = new ArrayList<>(newLinks.subList(newLinks.size() - 1, newLinks.size()));
         }
         if (!newLinks.equals(existing)) {
           item.set(property, newLinks);

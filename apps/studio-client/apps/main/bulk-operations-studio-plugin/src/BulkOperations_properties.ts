@@ -58,6 +58,8 @@ interface BulkOperations_properties {
   bulk_edit_properties_subjectTaxonomy_label: string;
   bulk_edit_properties_locationTaxonomy_label: string;
   bulk_edit_properties_notSearchable_label: string;
+  bulk_edit_properties_reviewDate_label: string;
+  bulk_edit_properties_responsible_label: string;
   bulk_edit_properties_deliveryChannelVisibility_label: string;
   bulk_edit_properties_deliveryChannelVisibility_all: string;
   bulk_edit_properties_deliveryChannelVisibility_web_only: string;
@@ -127,6 +129,8 @@ const BulkOperations_properties: BulkOperations_properties = {
   bulk_edit_properties_subjectTaxonomy_label: "Subject Tags",
   bulk_edit_properties_locationTaxonomy_label: "Location Tags",
   bulk_edit_properties_notSearchable_label: "Not Searchable",
+  bulk_edit_properties_reviewDate_label: "Review Date",
+  bulk_edit_properties_responsible_label: "Responsible Person",
   bulk_edit_properties_deliveryChannelVisibility_label: "Delivery Channels",
   bulk_edit_properties_deliveryChannelVisibility_all: "All",
   bulk_edit_properties_deliveryChannelVisibility_web_only: "Web only",

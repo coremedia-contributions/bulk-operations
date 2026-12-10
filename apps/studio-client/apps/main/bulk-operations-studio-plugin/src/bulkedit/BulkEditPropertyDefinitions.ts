@@ -5,7 +5,7 @@ import BulkOperations_properties from "../BulkOperations_properties";
 /**
  * The kind of editor used for a bulk-editable property.
  */
-export type BulkEditEditorType = "string" | "text" | "date" | "boolean" | "taxonomy" | "choice" | "checkboxList";
+export type BulkEditEditorType = "string" | "text" | "date" | "boolean" | "taxonomy" | "link" | "choice" | "checkboxList";
 
 /**
  * The update mode for a property: set a value, clear it, or (for link lists) add to / replace the existing links.
@@ -24,6 +24,10 @@ export interface BulkEditPropertyDefinition {
   label: string;
   /** Only for taxonomy editors: the taxonomy id, e.g. "Subject" or "Location". */
   taxonomyId?: string;
+  /** Only for link editors: the allowed content type of the links, e.g. "CMPerson". */
+  linkType?: string;
+  /** Only for link editors: the maximum number of links (1 = single link). */
+  maxCardinality?: number;
   /** Only for choice editors: the selectable values. */
   options?: Array<BulkEditOption>;
   /** Only for checkboxList editors: key of the asset management settings that holds the available values. */
@@ -47,6 +51,14 @@ class BulkEditPropertyDefinitions {
       { name: "copyright", editor: "string", label: p.bulk_edit_properties_copyright_label },
       { name: "validFrom", editor: "date", label: p.bulk_edit_dialog_updateValidity_validFrom_label },
       { name: "validTo", editor: "date", label: p.bulk_edit_dialog_updateValidity_validTo_label },
+      { name: "reviewDate", editor: "date", label: p.bulk_edit_properties_reviewDate_label },
+      {
+        name: "responsible",
+        editor: "link",
+        label: p.bulk_edit_properties_responsible_label,
+        linkType: "CMPerson",
+        maxCardinality: 1,
+      },
       {
         name: "subjectTaxonomy",
         editor: "taxonomy",
@@ -137,6 +149,7 @@ class BulkEditPropertyDefinitions {
   static getInitialValue(def: BulkEditPropertyDefinition): any {
     switch (def.editor) {
       case "taxonomy":
+      case "link":
       case "checkboxList":
         return [];
       case "choice":

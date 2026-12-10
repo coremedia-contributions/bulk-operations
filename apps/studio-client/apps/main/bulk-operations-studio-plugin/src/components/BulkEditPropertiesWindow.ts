@@ -16,6 +16,7 @@ import VerticalSpacingPlugin from "@coremedia/studio-client.ext.ui-components/pl
 import SpacingBEMEntities from "@coremedia/studio-client.ext.ui-components/bem/SpacingBEMEntities";
 import ButtonSkin from "@coremedia/studio-client.ext.ui-components/skins/ButtonSkin";
 import Editor_properties from "@coremedia/studio-client.main.editor-components/Editor_properties";
+import LinkListPropertyField from "@coremedia/studio-client.main.editor-components/sdk/premular/fields/LinkListPropertyField";
 import Component from "@jangaroo/ext-ts/Component";
 import Button from "@jangaroo/ext-ts/button/Button";
 import Container from "@jangaroo/ext-ts/container/Container";
@@ -436,6 +437,16 @@ class BulkEditPropertiesWindow extends BulkOperationsWindow {
           bindTo: ValueExpressionFactory.create("", this.getModel()),
           ...{ emptyTextOverride: BulkOperations_properties.bulk_tag_dialog_taxonomy_emptyText },
           ...{ linksValueExpression: valueExpression },
+        });
+      case "link":
+        // standard link list field (drag and drop from the library), restricted to the configured type and cardinality
+        return Config(LinkListPropertyField, {
+          fieldLabel: def.label,
+          propertyName: BulkEditPropertyDefinitions.getValueKey(def),
+          bindTo: ValueExpressionFactory.create("", this.getModel()),
+          linkType: def.linkType,
+          maxCardinality: def.maxCardinality || 0,
+          showThumbnails: true,
         });
       default:
         return Config(TextField, {
