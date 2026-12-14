@@ -41,8 +41,16 @@ public class BulkOperationsResource {
           // entries of the localSettings struct: "<struct property>.<key>"
           "localSettings.deliveryChannelVisibility", "localSettings.channels", "localSettings.regions");
 
+  /**
+   * String properties holding a comma separated list, which support the "append" mode.
+   * Keep in sync with BulkEditPropertyDefinitions (appendable) in the Studio client.
+   */
+  private static final Set<String> APPENDABLE_PROPERTIES = Set.of("keywords");
+
   private static final String MODE_CLEAR = "clear";
   private static final String MODE_ADD = "add";
+  private static final String MODE_APPEND = "append";
+  private static final String LIST_SEPARATOR = ",";
 
   @PostMapping(value = "tag", consumes = MediaType.APPLICATION_JSON_VALUE)
   @SuppressWarnings("unchecked")
@@ -283,7 +291,7 @@ public class BulkOperationsResource {
    * Bulk-update multiple properties of the provided list of content at once.
    * Each content is checked out and in only once, so all changes end up in a single new version.
    * <p>
-   * Request: {"selection": [...], "updates": [{"property": "title", "mode": "set|clear|add|replace", "value": ...}]}
+   * Request: {"selection": [...], "updates": [{"property": "title", "mode": "set|clear|add|replace|append", "value": ...}]}
    */
   @PostMapping(value = "updateproperties", consumes = MediaType.APPLICATION_JSON_VALUE)
   @SuppressWarnings("unchecked")
@@ -366,9 +374,16 @@ public class BulkOperationsResource {
 
     switch (descriptor.getType()) {
       case STRING: {
-        String newValue = value == null ? "" : value.toString().trim();
-        if (descriptor instanceof StringPropertyDescriptor) {
-          int maxLength = ((StringPropertyDescriptor) descriptor).getLength();
+        int maxLength = descriptor instanceof StringPropertyDescriptor
+                ? ((StringPropertyDescriptor) descriptor).getLength() : 0;
+        String newValue;
+        if (MODE_APPEND.equals(mode)) {
+          if (!APPENDABLE_PROPERTIES.contains(property)) {
+            throw new IllegalArgumentException("Property does not support appending: " + property);
+          }
+          newValue = appendListValues(item.getString(property), value == null ? null : value.toString(), maxLength);
+        } else {
+          newValue = value == null ? "" : value.toString().trim();
           if (maxLength > 0 && newValue.length() > maxLength) {
             newValue = newValue.substring(0, maxLength);
           }
@@ -408,6 +423,55 @@ public class BulkOperationsResource {
       default:
         return false;
     }
+  }
+
+  /**
+   * Appends the entries of a comma separated list (e.g. new keywords) to an existing one and keeps all existing
+   * entries. Entries are trimmed, blank ones dropped, and an entry that already exists (ignoring case) is not
+   * added again. If the result would exceed <code>maxLength</code>, the new entries that don't fit are skipped
+   * as a whole rather than cut off. If nothing is added, the existing value is returned unchanged, so the content
+   * is not modified (no new version just for a normalized separator).
+   */
+  static String appendListValues(String existing, String additions, int maxLength) {
+    List<String> result = new ArrayList<>();
+    Set<String> seen = new HashSet<>();
+    StringBuilder joined = new StringBuilder();
+    for (String entry : splitList(existing)) {
+      if (seen.add(entry.toLowerCase(Locale.ROOT))) {
+        result.add(entry);
+      }
+    }
+    joined.append(String.join(LIST_SEPARATOR, result));
+    boolean added = false;
+    for (String entry : splitList(additions)) {
+      if (!seen.add(entry.toLowerCase(Locale.ROOT))) {
+        continue;
+      }
+      int additionalLength = (joined.length() > 0 ? LIST_SEPARATOR.length() : 0) + entry.length();
+      if (maxLength > 0 && joined.length() + additionalLength > maxLength) {
+        continue;
+      }
+      if (joined.length() > 0) {
+        joined.append(LIST_SEPARATOR);
+      }
+      joined.append(entry);
+      added = true;
+    }
+    return added ? joined.toString() : Objects.toString(existing, "");
+  }
+
+  private static List<String> splitList(String value) {
+    List<String> entries = new ArrayList<>();
+    if (value == null) {
+      return entries;
+    }
+    for (String entry : value.split(LIST_SEPARATOR)) {
+      String trimmed = entry.trim();
+      if (!trimmed.isEmpty()) {
+        entries.add(trimmed);
+      }
+    }
+    return entries;
   }
 
   /**

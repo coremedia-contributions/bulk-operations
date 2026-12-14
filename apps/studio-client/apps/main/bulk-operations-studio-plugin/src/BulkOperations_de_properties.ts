@@ -37,6 +37,7 @@ ResourceBundleUtil.override(BulkOperations_properties, {
   bulk_edit_properties_mode_clear: "Leeren",
   bulk_edit_properties_mode_add: "Hinzufügen",
   bulk_edit_properties_mode_replace: "Ersetzen",
+  bulk_edit_properties_mode_append: "Anhängen",
   bulk_edit_properties_boolean_boxLabel: "Ja",
   bulk_edit_properties_skipped_title: "Einige Inhalte wurden übersprungen",
   bulk_edit_properties_skipped_text: "{0} Inhalt(e) wurden nicht aktualisiert, da sie von einem anderen Benutzer ausgecheckt sind.",

@@ -8,9 +8,10 @@ import BulkOperations_properties from "../BulkOperations_properties";
 export type BulkEditEditorType = "string" | "text" | "date" | "boolean" | "taxonomy" | "choice" | "checkboxList";
 
 /**
- * The update mode for a property: set a value, clear it, or (for link lists) add to / replace the existing links.
+ * The update mode for a property: set a value, clear it, (for link lists) add to / replace the existing links, or
+ * (for comma separated lists like keywords) append entries while keeping the existing ones.
  */
-export type BulkEditMode = "set" | "clear" | "add" | "replace";
+export type BulkEditMode = "set" | "clear" | "add" | "replace" | "append";
 
 export interface BulkEditOption {
   value: string;
@@ -28,6 +29,12 @@ export interface BulkEditPropertyDefinition {
   options?: Array<BulkEditOption>;
   /** Only for checkboxList editors: key of the asset management settings that holds the available values. */
   optionsSettingsKey?: string;
+  /**
+   * Only for string editors holding a comma separated list (e.g. free keywords): offers the "append" mode, which
+   * adds the entered entries and keeps the existing ones. Must also be listed in
+   * BulkOperationsResource#APPENDABLE_PROPERTIES on the server.
+   */
+  appendable?: boolean;
 }
 
 /**
@@ -40,7 +47,7 @@ class BulkEditPropertyDefinitions {
     return [
       { name: "title", editor: "string", label: p.bulk_edit_properties_title_label },
       { name: "teaserTitle", editor: "string", label: p.bulk_edit_properties_teaserTitle_label },
-      { name: "keywords", editor: "string", label: p.bulk_edit_properties_keywords_label },
+      { name: "keywords", editor: "string", label: p.bulk_edit_properties_keywords_label, appendable: true },
       { name: "htmlTitle", editor: "string", label: p.bulk_edit_properties_htmlTitle_label },
       { name: "htmlDescription", editor: "text", label: p.bulk_edit_properties_htmlDescription_label },
       { name: "alt", editor: "string", label: p.bulk_edit_properties_alt_label },
@@ -125,6 +132,13 @@ class BulkEditPropertyDefinitions {
       return [
         ["add", p.bulk_edit_properties_mode_add],
         ["replace", p.bulk_edit_properties_mode_replace],
+        ["clear", p.bulk_edit_properties_mode_clear],
+      ];
+    }
+    if (def.appendable) {
+      return [
+        ["set", p.bulk_edit_properties_mode_set],
+        ["append", p.bulk_edit_properties_mode_append],
         ["clear", p.bulk_edit_properties_mode_clear],
       ];
     }

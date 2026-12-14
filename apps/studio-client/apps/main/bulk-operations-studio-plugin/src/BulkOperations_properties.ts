@@ -45,6 +45,7 @@ interface BulkOperations_properties {
   bulk_edit_properties_mode_clear: string;
   bulk_edit_properties_mode_add: string;
   bulk_edit_properties_mode_replace: string;
+  bulk_edit_properties_mode_append: string;
   bulk_edit_properties_boolean_boxLabel: string;
   bulk_edit_properties_skipped_title: string;
   bulk_edit_properties_skipped_text: string;
@@ -114,6 +115,7 @@ const BulkOperations_properties: BulkOperations_properties = {
   bulk_edit_properties_mode_clear: "Clear",
   bulk_edit_properties_mode_add: "Add",
   bulk_edit_properties_mode_replace: "Replace",
+  bulk_edit_properties_mode_append: "Append",
   bulk_edit_properties_boolean_boxLabel: "Yes",
   bulk_edit_properties_skipped_title: "Some items were skipped",
   bulk_edit_properties_skipped_text: "{0} item(s) were not updated because they are checked out by another user.",
