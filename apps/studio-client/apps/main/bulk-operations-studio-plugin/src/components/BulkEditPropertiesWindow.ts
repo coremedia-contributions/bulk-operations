@@ -447,6 +447,7 @@ class BulkEditPropertiesWindow extends BulkOperationsWindow {
           linkType: def.linkType,
           maxCardinality: def.maxCardinality || 0,
           showThumbnails: true,
+          preferredSiteOnly: true
         });
       default:
         return Config(TextField, {
