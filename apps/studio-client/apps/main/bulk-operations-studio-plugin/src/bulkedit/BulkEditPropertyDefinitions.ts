@@ -58,6 +58,7 @@ class BulkEditPropertyDefinitions {
       { name: "copyright", editor: "string", label: p.bulk_edit_properties_copyright_label },
       { name: "validFrom", editor: "date", label: p.bulk_edit_dialog_updateValidity_validFrom_label },
       { name: "validTo", editor: "date", label: p.bulk_edit_dialog_updateValidity_validTo_label },
+      { name: "reviewDate", editor: "date", label: p.bulk_edit_properties_reviewDate_label },
       {
         name: "subjectTaxonomy",
         editor: "taxonomy",

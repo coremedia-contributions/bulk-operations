@@ -51,6 +51,7 @@ ResourceBundleUtil.override(BulkOperations_properties, {
   bulk_edit_properties_subjectTaxonomy_label: "Themen-Tags",
   bulk_edit_properties_locationTaxonomy_label: "Orts-Tags",
   bulk_edit_properties_notSearchable_label: "Nicht durchsuchbar",
+  bulk_edit_properties_reviewDate_label: "Wiedervorlage",
   bulk_edit_properties_deliveryChannelVisibility_label: "Ausgabekanäle",
   bulk_edit_properties_deliveryChannelVisibility_all: "Alle",
   bulk_edit_properties_deliveryChannelVisibility_web_only: "nur Web",

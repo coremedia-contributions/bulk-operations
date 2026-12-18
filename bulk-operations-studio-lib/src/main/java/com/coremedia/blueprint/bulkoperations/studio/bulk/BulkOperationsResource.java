@@ -37,7 +37,7 @@ public class BulkOperationsResource {
    */
   private static final Set<String> BULK_EDIT_PROPERTIES = Set.of(
           "title", "teaserTitle", "keywords", "htmlTitle", "htmlDescription", "alt", "copyright",
-          "validFrom", "validTo", "subjectTaxonomy", "locationTaxonomy", "notSearchable",
+          "validFrom", "validTo", "reviewDate", "subjectTaxonomy", "locationTaxonomy", "notSearchable",
           // entries of the localSettings struct: "<struct property>.<key>"
           "localSettings.deliveryChannelVisibility", "localSettings.channels", "localSettings.regions");
 
